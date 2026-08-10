@@ -1,576 +1,421 @@
--- This file was protected with MoonSec V3 by Federal#9999
+-- GUI Script for Pop It Trading (Without Orion)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
 
-local Orion = loadstring(game:HttpGet("https://raw.githubusercontent.com/shlexware/Orion/main/source"))()
+-- Create ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "PopItTradingGUI"
+ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
 
-local Window = Orion:MakeWindow({
-    Name = "Pop It Trading ✨",
-    HidePremium = false,
-    IntroText = "Welcome",
-    SaveConfig = true,
-    ConfigFolder = "OrionTest"
-})
+-- Create Main Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 450, 0, 600)
+MainFrame.Position = UDim2.new(0.5, -225, 0.5, -300)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+MainFrame.BackgroundTransparency = 0.95
+MainFrame.BorderSizePixel = 2
+MainFrame.BorderColor3 = Color3.fromRGB(255, 200, 100)
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
 
--- Main Tab: Buy Mario Items
-local BuyItemsTab = Window:MakeTab({
-    Name = "Buy Mario Itms",
-    Icon = "rbxassetid://4483345998",
-    PremiumOnly = false
-})
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.BackgroundColor3 = Color3.fromRGB(255, 200, 100)
+Title.BackgroundTransparency = 0.2
+Title.Text = "Pop It Trading ✨"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.Parent = MainFrame
+
+-- Close Button
+local CloseButton = Instance.new("TextButton")
+CloseButton.Size = UDim2.new(0, 30, 0, 30)
+CloseButton.Position = UDim2.new(1, -35, 0, 5)
+CloseButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextScaled = true
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.Parent = MainFrame
+CloseButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+end)
+
+-- Tab Buttons
+local TabContainer = Instance.new("Frame")
+TabContainer.Size = UDim2.new(1, 0, 0, 35)
+TabContainer.Position = UDim2.new(0, 0, 0, 40)
+TabContainer.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+TabContainer.BackgroundTransparency = 0.3
+TabContainer.Parent = MainFrame
+
+local TabButtons = {}
+local TabNames = {"Buy Items", "Offsls/Rbx", "Dupe", "Scripts", "Credits"}
+local Tabs = {}
+
+for i, name in ipairs(TabNames) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 85, 1, -4)
+    btn.Position = UDim2.new(0, 5 + ((i-1) * 88), 0, 2)
+    btn.BackgroundColor3 = Color3.fromRGB(55, 55, 75)
+    btn.Text = name
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextScaled = true
+    btn.Font = Enum.Font.Gotham
+    btn.Parent = TabContainer
+    table.insert(TabButtons, btn)
+    
+    -- Create tab content
+    local tabFrame = Instance.new("ScrollingFrame")
+    tabFrame.Size = UDim2.new(1, -10, 1, -80)
+    tabFrame.Position = UDim2.new(0, 5, 0, 80)
+    tabFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    tabFrame.BackgroundTransparency = 0.5
+    tabFrame.BorderSizePixel = 0
+    tabFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+    tabFrame.ScrollBarThickness = 6
+    tabFrame.Visible = (i == 1)
+    tabFrame.Parent = MainFrame
+    table.insert(Tabs, tabFrame)
+    
+    btn.MouseButton1Click:Connect(function()
+        for _, t in ipairs(Tabs) do
+            t.Visible = false
+        end
+        tabFrame.Visible = true
+    end)
+end
+
+-- Function to create sections and buttons
+local function CreateSection(parent, title)
+    local sectionLabel = Instance.new("TextLabel")
+    sectionLabel.Size = UDim2.new(1, -10, 0, 30)
+    sectionLabel.Position = UDim2.new(0, 5, 0, #parent:GetChildren() * 35)
+    sectionLabel.BackgroundColor3 = Color3.fromRGB(255, 200, 100)
+    sectionLabel.BackgroundTransparency = 0.15
+    sectionLabel.Text = title
+    sectionLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    sectionLabel.TextScaled = true
+    sectionLabel.Font = Enum.Font.GothamBold
+    sectionLabel.Parent = parent
+    
+    -- Update canvas size
+    parent.CanvasSize = UDim2.new(0, 0, 0, (#parent:GetChildren() + 1) * 35)
+    
+    return sectionLabel
+end
+
+local function AddButton(parent, text, callback)
+    local btn = Instance.new("TextButton")
+    local children = parent:GetChildren()
+    local yPos = 0
+    for _, child in ipairs(children) do
+        if child:IsA("TextButton") or child:IsA("TextLabel") then
+            yPos = yPos + 35
+        end
+    end
+    
+    btn.Size = UDim2.new(0.95, 0, 0, 30)
+    btn.Position = UDim2.new(0.025, 0, 0, yPos)
+    btn.BackgroundColor3 = Color3.fromRGB(65, 65, 85)
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextScaled = true
+    btn.Font = Enum.Font.Gotham
+    btn.Parent = parent
+    
+    btn.MouseButton1Click:Connect(callback)
+    
+    parent.CanvasSize = UDim2.new(0, 0, 0, yPos + 35)
+    
+    return btn
+end
+
+local function AddToggle(parent, text, callback)
+    local toggleFrame = Instance.new("Frame")
+    local children = parent:GetChildren()
+    local yPos = 0
+    for _, child in ipairs(children) do
+        if child:IsA("TextButton") or child:IsA("TextLabel") or child:IsA("Frame") then
+            yPos = yPos + 35
+        end
+    end
+    
+    toggleFrame.Size = UDim2.new(0.95, 0, 0, 30)
+    toggleFrame.Position = UDim2.new(0.025, 0, 0, yPos)
+    toggleFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 65)
+    toggleFrame.Parent = parent
+    
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.7, 0, 1, 0)
+    label.Position = UDim2.new(0, 5, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextScaled = true
+    label.Font = Enum.Font.Gotham
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = toggleFrame
+    
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Size = UDim2.new(0, 40, 0, 25)
+    toggleBtn.Position = UDim2.new(0.8, 0, 0, 2.5)
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+    toggleBtn.Text = "OFF"
+    toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleBtn.TextScaled = true
+    toggleBtn.Font = Enum.Font.GothamBold
+    toggleBtn.Parent = toggleFrame
+    
+    local state = false
+    
+    toggleBtn.MouseButton1Click:Connect(function()
+        state = not state
+        if state then
+            toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 255, 50)
+            toggleBtn.Text = "ON"
+        else
+            toggleBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+            toggleBtn.Text = "OFF"
+        end
+        callback(state)
+    end)
+    
+    parent.CanvasSize = UDim2.new(0, 0, 0, yPos + 35)
+    
+    return toggleFrame
+end
+
+-- ========== TAB 1: BUY ITEMS ==========
+local BuyItemsTab = Tabs[1]
 
 -- Section: Buy Items
-local BuyItemsSection = BuyItemsTab:AddSection("Buy Items")
+CreateSection(BuyItemsTab, "Buy Items")
+AddButton(BuyItemsTab, "Buy Rainbow Star", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Rainbow Star"}))
+end)
+AddButton(BuyItemsTab, "Buy Omb Bomb", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Omb Bomb"}))
+end)
+AddButton(BuyItemsTab, "Buy Markio", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Markio"}))
+end)
+AddButton(BuyItemsTab, "Buy Luisi", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Luisi"}))
+end)
+AddButton(BuyItemsTab, "Buy Helloshi", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Helloshi"}))
+end)
+AddButton(BuyItemsTab, "Buy Gold Coin", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Gold Coin"}))
+end)
 
--- Buy Item Buttons
-BuyItemsSection:AddButton({
-    Name = "Buy Rainbow Star",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Rainbow Star"}))
-    end
-})
-
-BuyItemsSection:AddButton({
-    Name = "Buy Omb Bomb",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Omb Bomb"}))
-    end
-})
-
-BuyItemsSection:AddButton({
-    Name = "Buy Markio",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Markio"}))
-    end
-})
-
-BuyItemsSection:AddButton({
-    Name = "Buy Luisi",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Luisi"}))
-    end
-})
-
-BuyItemsSection:AddButton({
-    Name = "Buy Helloshi",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Helloshi"}))
-    end
-})
-
-BuyItemsSection:AddButton({
-    Name = "Buy Gold Coin",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Gold Coin"}))
-    end
-})
-
--- Section: Auto Buy Items
-local AutoBuySection = BuyItemsTab:AddSection("Auto Buy Items")
-
--- Auto Buy Toggles
-AutoBuySection:AddToggle({
-    Name = "Auto Buy Rainbow Star",
-    Default = false,
-    Callback = function(state)
-        _G.on = state
-        while _G.on do
+-- Section: Auto Buy
+CreateSection(BuyItemsTab, "Auto Buy Items")
+AddToggle(BuyItemsTab, "Auto Buy Rainbow Star", function(state)
+    _G["AutoRainbowStar"] = state
+    spawn(function()
+        while _G["AutoRainbowStar"] do
             wait()
-            game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Rainbow Star"}))
+            ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Rainbow Star"}))
         end
-    end
-})
-
-AutoBuySection:AddToggle({
-    Name = "Auto Buy Omb Bomb",
-    Default = false,
-    Callback = function(state)
-        _G.on = state
-        while _G.on do
+    end)
+end)
+AddToggle(BuyItemsTab, "Auto Buy Omb Bomb", function(state)
+    _G["AutoOmbBomb"] = state
+    spawn(function()
+        while _G["AutoOmbBomb"] do
             wait()
-            game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Omb Bomb"}))
+            ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Omb Bomb"}))
         end
-    end
-})
-
-AutoBuySection:AddToggle({
-    Name = "Auto Buy Markio",
-    Default = false,
-    Callback = function(state)
-        _G.on = state
-        while _G.on do
+    end)
+end)
+AddToggle(BuyItemsTab, "Auto Buy Markio", function(state)
+    _G["AutoMarkio"] = state
+    spawn(function()
+        while _G["AutoMarkio"] do
             wait()
-            game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Markio"}))
+            ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Markio"}))
         end
-    end
-})
-
-AutoBuySection:AddToggle({
-    Name = "Auto Buy Luisi",
-    Default = false,
-    Callback = function(state)
-        _G.on = state
-        while _G.on do
+    end)
+end)
+AddToggle(BuyItemsTab, "Auto Buy Luisi", function(state)
+    _G["AutoLuisi"] = state
+    spawn(function()
+        while _G["AutoLuisi"] do
             wait()
-            game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Luisi"}))
+            ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Luisi"}))
         end
-    end
-})
-
-AutoBuySection:AddToggle({
-    Name = "Auto Helloshi",
-    Default = false,
-    Callback = function(state)
-        _G.on = state
-        while _G.on do
+    end)
+end)
+AddToggle(BuyItemsTab, "Auto Helloshi", function(state)
+    _G["AutoHelloshi"] = state
+    spawn(function()
+        while _G["AutoHelloshi"] do
             wait()
-            game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Helloshi"}))
+            ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Helloshi"}))
         end
-    end
-})
-
-AutoBuySection:AddToggle({
-    Name = "Auto Buy Gold Coin",
-    Default = false,
-    Callback = function(state)
-        _G.on = state
-        while _G.on do
+    end)
+end)
+AddToggle(BuyItemsTab, "Auto Buy Gold Coin", function(state)
+    _G["AutoGoldCoin"] = state
+    spawn(function()
+        while _G["AutoGoldCoin"] do
             wait()
-            game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Gold Coin"}))
+            ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Gold Coin"}))
         end
-    end
-})
-
--- Tab: Buy Offsls/Rbx
-local BuyOffslsTab = Window:MakeTab({
-    Name = "Buy Offsls/Rbx",
-    Icon = "rbxassetid://4483345998",
-    PremiumOnly = false
-})
-
--- Section: Buy Hellokitty
-local HellokittySection = BuyOffslsTab:AddSection("Buy Hellokitty")
-
-HellokittySection:AddButton({
-    Name = "Buy Hello Snow",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hello Snow"}))
-    end
-})
-
-HellokittySection:AddButton({
-    Name = "Buy Hello Scary",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hello Scary"}))
-    end
-})
-
-HellokittySection:AddButton({
-    Name = "Buy Hellow Catty",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hellow Catty"}))
-    end
-})
-
--- Section: Buy Valentine
-local ValentineSection = BuyOffslsTab:AddSection("Buy Valentine")
-
-ValentineSection:AddButton({
-    Name = "Buy Heart Lightstick",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Lightstick"}))
-    end
-})
-
-ValentineSection:AddButton({
-    Name = "Buy Heart Headphones",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Headphones"}))
-    end
-})
-
-ValentineSection:AddButton({
-    Name = "Buy Corazón Cake",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Corazón Cake"}))
-    end
-})
-
-ValentineSection:AddButton({
-    Name = "Buy Heart Balloon",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Balloon"}))
-    end
-})
-
-ValentineSection:AddButton({
-    Name = "Buy Heart Gift",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Gift"}))
-    end
-})
-
-ValentineSection:AddButton({
-    Name = "Buy Heart Light",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Light"}))
-    end
-})
-
--- Section: Buy Hand
-local HandSection = BuyOffslsTab:AddSection("Buy Hand")
-
-HandSection:AddButton({
-    Name = "Buy Hand Rainbow",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Rainbow"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Black",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Black"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand White",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand White"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Red",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Red"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Orange",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Orange"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Pink",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Pink"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Purple",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Purple"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Blue",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Blue"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Cyan",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Cyan"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Green",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Green"}))
-    end
-})
-
-HandSection:AddButton({
-    Name = "Buy Hand Yellow",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Hand Yellow"}))
-    end
-})
-
--- Section: Buy Stranger Things item
-local StrangerThingsSection = BuyOffslsTab:AddSection("Buy Stranger Things item")
-
-StrangerThingsSection:AddButton({
-    Name = "Buy Dart",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Dart"}))
-    end
-})
-
-StrangerThingsSection:AddButton({
-    Name = "Buy Demogorgan",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Demogorgan"}))
-    end
-})
-
-StrangerThingsSection:AddButton({
-    Name = "Buy Demogorgan Kawaii",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Demogorgan Kawaii"}))
-    end
-})
-
-StrangerThingsSection:AddButton({
-    Name = "Buy Retro Bike",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Retro Bike"}))
-    end
-})
-
-StrangerThingsSection:AddButton({
-    Name = "Buy Walky Talky",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Walky Talky"}))
-    end
-})
-
-StrangerThingsSection:AddButton({
-    Name = "Buy Green Ooze",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Green Ooze"}))
-    end
-})
-
--- Section: Buy Letters
-local LettersSection = BuyOffslsTab:AddSection("Buy Letters")
-
-LettersSection:AddButton({
-    Name = "Buy F",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"F"}))
-    end
-})
-
-LettersSection:AddButton({
-    Name = "Buy E",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"E"}))
-    end
-})
-
-LettersSection:AddButton({
-    Name = "Buy D",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"D"}))
-    end
-})
-
-LettersSection:AddButton({
-    Name = "Buy C",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"C"}))
-    end
-})
-
-LettersSection:AddButton({
-    Name = "Buy B",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"B"}))
-    end
-})
-
-LettersSection:AddButton({
-    Name = "Buy A",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"A"}))
-    end
-})
-
--- Section: Buy Box Toy
-local BoxToySection = BuyOffslsTab:AddSection("Buy Box Toy")
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Harambe",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy Harambe"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Lem",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy Lem"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Sandman",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy SandMan"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Sanic",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy Sanic"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy House",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy House"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Noob",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy Noob"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Box Toy",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy Box Toy"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Egg",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy Egg"}))
-    end
-})
-
-BoxToySection:AddButton({
-    Name = "Buy Box Toy Air",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy Air"}))
-    end
-})
-
--- Section: Buy Code Item
-local CodeItemSection = BuyOffslsTab:AddSection("Buy Code Item")
-
-CodeItemSection:AddButton({
-    Name = "Buy Tix Tox",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Tix Tox"}))
-    end
-})
-
-CodeItemSection:AddButton({
-    Name = "Buy Tweet",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Tweet"}))
-    end
-})
-
-CodeItemSection:AddButton({
-    Name = "Buy Inxta",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Inxta"}))
-    end
-})
-
-CodeItemSection:AddButton({
-    Name = "Buy XOX Controller",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"XOX Controller"}))
-    end
-})
-
-CodeItemSection:AddButton({
-    Name = "Buy Silver Trophy",
-    Callback = function()
-        game:GetService("ReplicatedStorage").RemoteEvents.BuyItemCash:FireServer(unpack({"Silver"}))
-    end
-})
-
--- Tab: Dupe! (Patched)
-local DupeTab = Window:MakeTab({
-    Name = "Dupe! (Patched)",
-    Icon = "rbxassetid://4483345998",
-    PremiumOnly = false
-})
-
-local DupeSection = DupeTab:AddSection("You Need A Piano To Dupe")
-
-DupeSection:AddButton({
-    Name = "Dupe",
-    Callback = function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/Okayy182/random/main/ohh"))()
-    end
-})
-
-DupeSection:AddButton({
-    Name = "Better Dupe , By iShield",
-    Callback = function()
-        _G.credits = "Credits to iShield. DISCORD SERVER INVITE LINK: https://discord.gg/x57Xk65xZs"
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/iShield2005/scripts/master/shieldhubloader"))()
-    end
-})
-
--- Tab: Scripts
-local ScriptsTab = Window:MakeTab({
-    Name = "Scripts",
-    Icon = "rbxassetid://4483345998",
-    PremiumOnly = false
-})
-
-local ScamScriptSection = ScriptsTab:AddSection("Scam Script")
-
-ScamScriptSection:AddButton({
-    Name = "Fake Drop",
-    Callback = function()
-        print("Dont Forget To Subscribe")
-    end
-})
-
-ScamScriptSection:AddButton({
-    Name = "Better Fake Drop (Not Mine)",
-    Callback = function()
-        loadstring(game:HttpGet("https://pastebin.com/raw/0h2eAbfi"))()
-    end
-})
-
-ScamScriptSection:AddButton({
-    Name = "Reset",
-    Callback = function()
-        game.Players.LocalPlayer.Character.Head:Destroy()
-    end
-})
-
-local ScriptsSection = ScriptsTab:AddSection("Scripts")
-
-ScriptsSection:AddButton({
-    Name = "Free XRay",
-    Callback = function()
-        game.Players.localPlayer.XRay.Value = true
-    end
-})
-
-ScriptsSection:AddButton({
-    Name = "Fly GUI",
-    Callback = function()
-        loadstring(game:HttpGet("https://gist.githubusercontent.com/meozoneYT/bf037dff9f0a70017304ddd67fdcd370/raw/e14e74f425b060df523343cf30b787074eb3c5d2/arceus%2520x%2520fly%25202%2520obflucator", true))()
-    end
-})
-
--- Tab: Credits
-local CreditsTab = Window:MakeTab({
-    Name = "Credits",
-    Icon = "rbxassetid://4483345998",
-    PremiumOnly = false
-})
-
-local CreditsSection = CreditsTab:AddSection("Script Made By")
-
-CreditsSection:AddButton({
-    Name = "Uhhh1230",
-    Callback = function()
-        game.Players.LocalPlayer.Character.RightHand:Destroy()
-    end
-})
+    end)
+end)
+
+-- ========== TAB 2: OFFSLS/RBX ==========
+local OffslsTab = Tabs[2]
+
+CreateSection(OffslsTab, "Buy Hellokitty")
+AddButton(OffslsTab, "Buy Hello Snow", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Hello Snow"}))
+end)
+AddButton(OffslsTab, "Buy Hello Scary", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Hello Scary"}))
+end)
+AddButton(OffslsTab, "Buy Hellow Catty", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Hellow Catty"}))
+end)
+
+CreateSection(OffslsTab, "Buy Valentine")
+AddButton(OffslsTab, "Buy Heart Lightstick", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Lightstick"}))
+end)
+AddButton(OffslsTab, "Buy Heart Headphones", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Headphones"}))
+end)
+AddButton(OffslsTab, "Buy Corazón Cake", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Corazón Cake"}))
+end)
+AddButton(OffslsTab, "Buy Heart Balloon", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Balloon"}))
+end)
+AddButton(OffslsTab, "Buy Heart Gift", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Gift"}))
+end)
+AddButton(OffslsTab, "Buy Heart Light", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Heart Light"}))
+end)
+
+CreateSection(OffslsTab, "Buy Hand")
+local hands = {"Rainbow", "Black", "White", "Red", "Orange", "Pink", "Purple", "Blue", "Cyan", "Green", "Yellow"}
+for _, color in ipairs(hands) do
+    AddButton(OffslsTab, "Buy Hand " .. color, function()
+        ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Hand " .. color}))
+    end)
+end
+
+CreateSection(OffslsTab, "Buy Stranger Things")
+AddButton(OffslsTab, "Buy Dart", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Dart"}))
+end)
+AddButton(OffslsTab, "Buy Demogorgan", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Demogorgan"}))
+end)
+AddButton(OffslsTab, "Buy Demogorgan Kawaii", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Demogorgan Kawaii"}))
+end)
+AddButton(OffslsTab, "Buy Retro Bike", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Retro Bike"}))
+end)
+AddButton(OffslsTab, "Buy Walky Talky", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Walky Talky"}))
+end)
+AddButton(OffslsTab, "Buy Green Ooze", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Green Ooze"}))
+end)
+
+CreateSection(OffslsTab, "Buy Letters")
+for _, letter in ipairs({"F", "E", "D", "C", "B", "A"}) do
+    AddButton(OffslsTab, "Buy " .. letter, function()
+        ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({letter}))
+    end)
+end
+
+CreateSection(OffslsTab, "Buy Box Toy")
+local boxToys = {"Harambe", "Lem", "SandMan", "Sanic", "House", "Noob", "Box Toy", "Egg", "Air"}
+for _, toy in ipairs(boxToys) do
+    AddButton(OffslsTab, "Buy Box Toy " .. toy, function()
+        ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Box Toy " .. toy}))
+    end)
+end
+
+CreateSection(OffslsTab, "Buy Code Item")
+AddButton(OffslsTab, "Buy Tix Tox", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Tix Tox"}))
+end)
+AddButton(OffslsTab, "Buy Tweet", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Tweet"}))
+end)
+AddButton(OffslsTab, "Buy Inxta", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Inxta"}))
+end)
+AddButton(OffslsTab, "Buy XOX Controller", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"XOX Controller"}))
+end)
+AddButton(OffslsTab, "Buy Silver Trophy", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Silver"}))
+end)
+
+-- ========== TAB 3: DUPE ==========
+local DupeTab = Tabs[3]
+CreateSection(DupeTab, "You Need A Piano To Dupe")
+AddButton(DupeTab, "Dupe", function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/Okayy182/random/main/ohh"))()
+end)
+AddButton(DupeTab, "Better Dupe, By iShield", function()
+    _G.credits = "Credits to iShield. DISCORD SERVER INVITE LINK: https://discord.gg/x57Xk65xZs"
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/iShield2005/scripts/master/shieldhubloader"))()
+end)
+
+-- ========== TAB 4: SCRIPTS ==========
+local ScriptsTab = Tabs[4]
+CreateSection(ScriptsTab, "Scam Script")
+AddButton(ScriptsTab, "Fake Drop", function()
+    print("Dont Forget To Subscribe")
+end)
+AddButton(ScriptsTab, "Better Fake Drop (Not Mine)", function()
+    loadstring(game:HttpGet("https://pastebin.com/raw/0h2eAbfi"))()
+end)
+AddButton(ScriptsTab, "Reset", function()
+    game.Players.LocalPlayer.Character.Head:Destroy()
+end)
+
+CreateSection(ScriptsTab, "Scripts")
+AddButton(ScriptsTab, "Free XRay", function()
+    game.Players.localPlayer.XRay.Value = true
+end)
+AddButton(ScriptsTab, "Fly GUI", function()
+    loadstring(game:HttpGet("https://gist.githubusercontent.com/meozoneYT/bf037dff9f0a70017304ddd67fdcd370/raw/e14e74f425b060df523343cf30b787074eb3c5d2/arceus%2520x%2520fly%25202%2520obflucator", true))()
+end)
+
+-- ========== TAB 5: CREDITS ==========
+local CreditsTab = Tabs[5]
+CreateSection(CreditsTab, "Script Made By")
+AddButton(CreditsTab, "Uhhh1230", function()
+    game.Players.LocalPlayer.Character.RightHand:Destroy()
+end)
+
+-- Create a toggle button to reopen GUI if closed
+local ToggleGUI = Instance.new("TextButton")
+ToggleGUI.Size = UDim2.new(0, 40, 0, 40)
+ToggleGUI.Position = UDim2.new(0, 10, 1, -50)
+ToggleGUI.BackgroundColor3 = Color3.fromRGB(255, 200, 100)
+ToggleGUI.Text = "⚙"
+ToggleGUI.TextColor3 = Color3.fromRGB(0, 0, 0)
+ToggleGUI.TextScaled = true
+ToggleGUI.Font = Enum.Font.GothamBold
+ToggleGUI.Parent = ScreenGui
+ToggleGUI.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
