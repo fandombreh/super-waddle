@@ -1,36 +1,117 @@
--- Main Script - Complete Fixed Version with Duping
--- This script handles Multi Fake Drop, Fast Drop, and Pop It Duping
+-- Main Script - Complete Fixed Version with Duping and Error Handling
 
 local player = game.Players.LocalPlayer
-local itemsFolder = game.ReplicatedStorage:WaitForChild("Items")
-local playerItems = player:WaitForChild("Items")
-local droppedFolder = workspace:WaitForChild("Dropped")
-local twService = game:GetService("TweenService")
-local twInfo = TweenInfo.new(0.5, Enum.EasingStyle.Linear)
 
--- UI References
-local mainGui = script.Parent
-local mainFrame = mainGui:FindFirstChild("MainFrame")
-local mainPanel = mainGui:FindFirstChild("MainPanel")
-local scamSubpanel = mainPanel:FindFirstChild("ScamSubpanel")
-local multiFakeDropFrame = scamSubpanel:FindFirstChild("MultiFakeDropFrame")
-local fakeDropFrame = scamSubpanel:FindFirstChild("FakeDropFrame")
+-- Function to safely get services and folders with error handling
+local function GetService(serviceName)
+    local success, service = pcall(function()
+        return game:GetService(serviceName)
+    end)
+    return success and service or nil
+end
 
--- Multi Fake Drop References
-local startButton = multiFakeDropFrame:FindFirstChild("StartButton")
-local doneButton = multiFakeDropFrame:FindFirstChild("DoneButton")
-local equipInfo = multiFakeDropFrame:FindFirstChild("EquipInfo")
-local equippedInfo = multiFakeDropFrame:FindFirstChild("EquippedInfo")
+-- Function to safely wait for a child with timeout
+local function WaitForChildSafe(parent, childName, timeout)
+    timeout = timeout or 5
+    local startTime = tick()
+    
+    while tick() - startTime < timeout do
+        local child = parent:FindFirstChild(childName)
+        if child then
+            return child
+        end
+        task.wait(0.1)
+    end
+    
+    return nil
+end
 
--- Fake Drop References
-local fakeDropInput = fakeDropFrame:FindFirstChild("Input")
-local fakeDropButton = fakeDropFrame:FindFirstChild("Button")
+-- Get required services and folders with error handling
+local ReplicatedStorage = GetService("ReplicatedStorage")
+local StarterGui = GetService("StarterGui")
 
--- Items Frame References
-local itemsFrame = mainPanel:FindFirstChild("MainSubpanel"):FindFirstChild("ItemsFrame")
-local itemInput = itemsFrame:FindFirstChild("Input")
-local fastDropButton = itemsFrame.Parent:FindFirstChild("FastDropFrame"):FindFirstChild("Button")
-local grabAllButton = itemsFrame:FindFirstChild("GrabAllButton")
+if not ReplicatedStorage then
+    warn("Failed to get ReplicatedStorage!")
+    return
+end
+
+-- Get folders with error handling
+local itemsFolder = WaitForChildSafe(ReplicatedStorage, "Items")
+local playerItems = player:FindFirstChild("Items")
+local droppedFolder = workspace:FindFirstChild("Dropped")
+
+-- Create folders if they don't exist
+if not itemsFolder then
+    warn("Items folder not found, creating...")
+    itemsFolder = Instance.new("Folder")
+    itemsFolder.Name = "Items"
+    itemsFolder.Parent = ReplicatedStorage
+end
+
+if not playerItems then
+    warn("Player Items not found, creating...")
+    playerItems = Instance.new("Folder")
+    playerItems.Name = "Items"
+    playerItems.Parent = player
+end
+
+if not droppedFolder then
+    warn("Dropped folder not found, creating...")
+    droppedFolder = Instance.new("Folder")
+    droppedFolder.Name = "Dropped"
+    droppedFolder.Parent = workspace
+end
+
+-- Get UI References with error handling
+local function GetUIRefs()
+    local mainGui = script.Parent
+    if not mainGui then
+        warn("Main GUI not found!")
+        return nil
+    end
+    
+    local mainFrame = mainGui:FindFirstChild("MainFrame")
+    if not mainFrame then
+        warn("MainFrame not found!")
+        return nil
+    end
+    
+    local mainPanel = mainGui:FindFirstChild("MainPanel")
+    if not mainPanel then
+        warn("MainPanel not found!")
+        return nil
+    end
+    
+    local scamSubpanel = mainPanel:FindFirstChild("ScamSubpanel")
+    if not scamSubpanel then
+        warn("ScamSubpanel not found!")
+        return nil
+    end
+    
+    local multiFakeDropFrame = scamSubpanel:FindFirstChild("MultiFakeDropFrame")
+    local fakeDropFrame = scamSubpanel:FindFirstChild("FakeDropFrame")
+    local itemsFrame = mainPanel:FindFirstChild("MainSubpanel")
+    
+    if itemsFrame then
+        itemsFrame = itemsFrame:FindFirstChild("ItemsFrame")
+    end
+    
+    return {
+        mainGui = mainGui,
+        mainFrame = mainFrame,
+        mainPanel = mainPanel,
+        scamSubpanel = scamSubpanel,
+        multiFakeDropFrame = multiFakeDropFrame,
+        fakeDropFrame = fakeDropFrame,
+        itemsFrame = itemsFrame
+    }
+end
+
+local ui = GetUIRefs()
+if not ui then
+    warn("Failed to get UI references!")
+    return
+end
 
 -- Color definitions
 local colors = {
@@ -45,16 +126,31 @@ local colors = {
 -- ============================================
 
 -- State variables
-local equippedItems = {}  -- Table to store all equipped items
+local equippedItems = {}
 local isProcessing = false
 local isDropping = false
 local isDuping = false
 local selectedItem = ""
 local autoCompleteEnabled = true
 
+-- Function to send a notification
+local function SendNotification(title, text, icon)
+    local success, result = pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = title or "Notification",
+            Text = text or "",
+            Icon = icon or "rbxassetid://6525485104"
+        })
+    end)
+    
+    if not success then
+        print("Notification failed:", title, text)
+    end
+end
+
 -- Function to update the equipped items list
 local function UpdateEquippedList()
-    local backpack = player.Backpack
+    local backpack = player:FindFirstChild("Backpack")
     if not backpack then return end
     
     -- Clear the list
@@ -68,18 +164,18 @@ local function UpdateEquippedList()
     end
     
     -- Update the equipped info text
-    if equippedInfo then
+    if ui.equippedInfo then
         local itemNames = {}
         for _, tool in pairs(equippedItems) do
             table.insert(itemNames, tool.Name)
         end
         
         if #equippedItems > 0 then
-            equippedInfo.Text = "Equipped: " .. table.concat(itemNames, ", ")
-            equippedInfo.TextColor3 = Color3.new(1, 1, 1)
+            ui.equippedInfo.Text = "Equipped: " .. table.concat(itemNames, ", ")
+            ui.equippedInfo.TextColor3 = Color3.new(1, 1, 1)
         else
-            equippedInfo.Text = "Equipped: None"
-            equippedInfo.TextColor3 = Color3.new(1, 0, 0)
+            ui.equippedInfo.Text = "Equipped: None"
+            ui.equippedInfo.TextColor3 = Color3.new(1, 0, 0)
         end
     end
 end
@@ -104,14 +200,17 @@ local function EquipAllItems()
     if isProcessing then return end
     isProcessing = true
     
-    local backpack = player.Backpack
+    local backpack = player:FindFirstChild("Backpack")
     if not backpack then 
         isProcessing = false
         return 
     end
     
     local toolsToEquip = {}
-    local remoteEvent = game.ReplicatedStorage.RemoteEvents.Equip
+    local remoteEvent = ReplicatedStorage:FindFirstChild("RemoteEvents")
+    if remoteEvent then
+        remoteEvent = remoteEvent:FindFirstChild("Equip")
+    end
     
     -- Get all tools in backpack
     for _, tool in pairs(backpack:GetChildren()) do
@@ -132,8 +231,10 @@ local function EquipAllItems()
     for _, tool in pairs(toolsToEquip) do
         local toolName = tool.Name
         if remoteEvent then
-            remoteEvent:FireServer(toolName)
-            task.wait(0.15) -- Delay between equips
+            pcall(function()
+                remoteEvent:FireServer(toolName)
+            end)
+            task.wait(0.15)
         end
     end
     
@@ -157,11 +258,18 @@ local function DropAllItems()
     if #characterTools == 0 then
         -- Try to equip items from backpack first
         for _, tool in pairs(equippedItems) do
-            if tool and tool.Parent == player.Backpack then
+            if tool and tool.Parent == player:FindFirstChild("Backpack") then
                 -- Try to equip the tool
-                local remoteEvent = game.ReplicatedStorage.RemoteEvents.Equip
-                remoteEvent:FireServer(tool.Name)
-                task.wait(0.1)
+                local remoteEvent = ReplicatedStorage:FindFirstChild("RemoteEvents")
+                if remoteEvent then
+                    remoteEvent = remoteEvent:FindFirstChild("Equip")
+                    if remoteEvent then
+                        pcall(function()
+                            remoteEvent:FireServer(tool.Name)
+                        end)
+                        task.wait(0.1)
+                    end
+                end
             end
         end
         
@@ -180,6 +288,17 @@ local function DropAllItems()
     
     print("Dropping " .. #characterTools .. " items...")
     
+    local remoteEvent = ReplicatedStorage:FindFirstChild("RemoteEvents")
+    if remoteEvent then
+        remoteEvent = remoteEvent:FindFirstChild("Drop")
+    end
+    
+    if not remoteEvent then
+        SendNotification("ERROR", "Drop remote event not found!", "rbxassetid://6525485104")
+        isDropping = false
+        return
+    end
+    
     -- Drop each tool one by one
     for _, tool in pairs(characterTools) do
         if tool and tool:IsA("Tool") then
@@ -194,12 +313,11 @@ local function DropAllItems()
             local toolName = tool.Name
             
             -- Fire the drop event
-            local remoteEvent = game.ReplicatedStorage.RemoteEvents.Drop
-            if remoteEvent then
+            pcall(function()
                 remoteEvent:FireServer(toolName)
-                print("Dropped: " .. toolName)
-                task.wait(0.2) -- Small delay between drops
-            end
+            end)
+            print("Dropped: " .. toolName)
+            task.wait(0.2)
         end
     end
     
@@ -208,12 +326,14 @@ local function DropAllItems()
     
     -- Verify dropped items
     local droppedCount = 0
-    local droppedItems = droppedFolder:GetChildren()
-    for _, dropped in pairs(droppedItems) do
-        if dropped:IsA("Model") and dropped:FindFirstChild("Owner") then
-            local ownerValue = dropped.Owner.Value
-            if ownerValue == player then
-                droppedCount = droppedCount + 1
+    if droppedFolder then
+        local droppedItems = droppedFolder:GetChildren()
+        for _, dropped in pairs(droppedItems) do
+            if dropped:IsA("Model") and dropped:FindFirstChild("Owner") then
+                local ownerValue = dropped.Owner.Value
+                if ownerValue == player then
+                    droppedCount = droppedCount + 1
+                end
             end
         end
     end
@@ -226,41 +346,51 @@ local function DropAllItems()
     UpdateEquippedList()
 end
 
--- Multi Fake Drop Buttons
-if startButton then
-    startButton.MouseButton1Down:Connect(function()
-        if isDropping then
-            SendNotification("ERROR", "Already dropping!", "rbxassetid://6525485104")
-            return
+-- Function to find an item in the items folder
+local function FindItem(itemName)
+    if not itemName or itemName == "" then return nil end
+    if not itemsFolder then return nil end
+    
+    local lowerName = string.lower(itemName)
+    for _, item in pairs(itemsFolder:GetChildren()) do
+        if string.lower(item.Name):find(lowerName, 1, true) then
+            return item
         end
-        
-        -- First, equip all items from backpack
-        EquipAllItems()
-        
-        -- Wait a moment for items to be equipped
-        task.wait(0.5)
-        
-        -- Then drop all equipped items
-        DropAllItems()
-    end)
+    end
+    return nil
 end
 
-if doneButton then
-    doneButton.MouseButton1Down:Connect(function()
-        if isProcessing then
-            SendNotification("ERROR", "Already processing!", "rbxassetid://6525485104")
-            return
+-- Function to get the amount of dropped items
+local function GetDroppedAmount()
+    local count = 0
+    if not droppedFolder then return count end
+    
+    for _, dropped in pairs(droppedFolder:GetChildren()) do
+        if dropped:IsA("Model") and dropped:FindFirstChild("Owner") then
+            if dropped.Owner.Value == player then
+                count = count + 1
+            end
         end
-        
-        -- Update equipped items list
-        UpdateEquippedList()
-        
-        SendNotification("SUCCESS", "Items have been registered!", "rbxassetid://607866915")
-    end)
+    end
+    return count
+end
+
+-- Function to check if player has enough of an item
+local function HasEnough(itemName)
+    if not itemName or itemName == "" then return false end
+    if not itemsFolder or not playerItems then return false end
+    
+    local item = itemsFolder:FindFirstChild(itemName)
+    if not item then return false end
+    
+    local playerItem = playerItems:FindFirstChild(itemName)
+    if not playerItem then return false end
+    
+    return playerItem.Value > 0
 end
 
 -- ============================================
--- Pop It Duping Logic (NEW)
+-- Pop It Duping Logic
 -- ============================================
 
 -- Function to duplicate pop its
@@ -276,7 +406,7 @@ local function DuplicatePopIts()
         if child:IsA("Model") and child:FindFirstChild("Handle") then
             local handle = child:FindFirstChild("Handle")
             if handle and handle:IsA("BasePart") then
-                -- Check if it's a pop it (you can adjust this check)
+                -- Check if it's a pop it
                 if string.find(child.Name:lower(), "pop") or string.find(child.Name:lower(), "it") then
                     table.insert(popIts, child)
                 end
@@ -294,6 +424,7 @@ local function DuplicatePopIts()
     print("Found " .. #popIts .. " pop its to dupe")
     
     -- For each pop it, duplicate it
+    local duplicatedCount = 0
     for _, popIt in pairs(popIts) do
         if popIt and popIt:IsA("Model") then
             -- Get the pop it's position
@@ -314,6 +445,7 @@ local function DuplicatePopIts()
                     math.random(0, 2),
                     math.random(-5, 5)
                 )
+                duplicatedCount = duplicatedCount + 1
             end
             
             print("Duplicated: " .. popIt.Name)
@@ -321,9 +453,9 @@ local function DuplicatePopIts()
         end
     end
     
-    print("Finished duplicating pop its!")
+    print("Finished duplicating " .. duplicatedCount .. " pop its!")
     isDuping = false
-    SendNotification("SUCCESS", "Successfully duplicated " .. #popIts .. " pop its!", "rbxassetid://607866915")
+    SendNotification("SUCCESS", "Successfully duplicated " .. duplicatedCount .. " pop its!", "rbxassetid://607866915")
 end
 
 -- Function to dupe pop its and grab them
@@ -377,11 +509,14 @@ local function DupeAndGrabPopIts()
                 )
                 
                 -- Grab the duplicate
-                if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
-                    local hrp = player.Character.HumanoidRootPart
-                    firetouchinterest(hrp, newHandle, 0)
-                    task.wait(0.05)
-                    firetouchinterest(hrp, newHandle, 1)
+                local character = player.Character
+                if character and character:FindFirstChild("HumanoidRootPart") then
+                    local hrp = character.HumanoidRootPart
+                    pcall(function()
+                        firetouchinterest(hrp, newHandle, 0)
+                        task.wait(0.05)
+                        firetouchinterest(hrp, newHandle, 1)
+                    end)
                 end
                 
                 duplicatedCount = duplicatedCount + 1
@@ -402,240 +537,211 @@ local function DupeAndGrabPopIts()
 end
 
 -- ============================================
--- Fast Drop Logic (Fixed)
+-- Button Connections
 -- ============================================
 
--- Function to find an item in the items folder
-local function FindItem(itemName)
-    if not itemName or itemName == "" then return nil end
+-- Multi Fake Drop Buttons
+if ui.multiFakeDropFrame then
+    local startBtn = ui.multiFakeDropFrame:FindFirstChild("StartButton")
+    local doneBtn = ui.multiFakeDropFrame:FindFirstChild("DoneButton")
+    ui.equippedInfo = ui.multiFakeDropFrame:FindFirstChild("EquippedInfo")
     
-    local lowerName = string.lower(itemName)
-    for _, item in pairs(itemsFolder:GetChildren()) do
-        if string.lower(item.Name):find(lowerName, 1, true) then
-            return item
-        end
-    end
-    return nil
-end
-
--- Function to get the amount of dropped items
-local function GetDroppedAmount()
-    local count = 0
-    for _, dropped in pairs(droppedFolder:GetChildren()) do
-        if dropped:IsA("Model") and dropped:FindFirstChild("Owner") then
-            if dropped.Owner.Value == player then
-                count = count + 1
+    if startBtn then
+        startBtn.MouseButton1Down:Connect(function()
+            if isDropping then
+                SendNotification("ERROR", "Already dropping!", "rbxassetid://6525485104")
+                return
             end
-        end
+            
+            -- First, equip all items from backpack
+            EquipAllItems()
+            
+            -- Wait a moment for items to be equipped
+            task.wait(0.5)
+            
+            -- Then drop all equipped items
+            DropAllItems()
+        end)
     end
-    return count
-end
-
--- Function to check if player has enough of an item
-local function HasEnough(itemName)
-    if not itemName or itemName == "" then return false end
     
-    local item = itemsFolder:FindFirstChild(itemName)
-    if not item then return false end
-    
-    local playerItem = playerItems:FindFirstChild(itemName)
-    if not playerItem then return false end
-    
-    return playerItem.Value > 0
-end
-
--- Function to equip a tool
-local function EquipTool(toolName)
-    if not toolName or toolName == "" then return end
-    
-    local remoteEvent = game.ReplicatedStorage.RemoteEvents.Equip
-    if remoteEvent then
-        remoteEvent:FireServer(toolName)
-        task.wait(0.1)
+    if doneBtn then
+        doneBtn.MouseButton1Down:Connect(function()
+            if isProcessing then
+                SendNotification("ERROR", "Already processing!", "rbxassetid://6525485104")
+                return
+            end
+            
+            -- Update equipped items list
+            UpdateEquippedList()
+            
+            SendNotification("SUCCESS", "Items have been registered!", "rbxassetid://607866915")
+        end)
     end
 end
 
--- Function to drop a tool
-local function DropTool(toolName)
-    if not toolName or toolName == "" then return end
-    
-    local remoteEvent = game.ReplicatedStorage.RemoteEvents.Drop
-    if remoteEvent then
-        remoteEvent:FireServer(toolName)
-        task.wait(0.1)
+-- Items Frame references
+if ui.itemsFrame then
+    local itemInput = ui.itemsFrame:FindFirstChild("Input")
+    local fastDropBtn = ui.itemsFrame.Parent:FindFirstChild("FastDropFrame")
+    if fastDropBtn then
+        fastDropBtn = fastDropBtn:FindFirstChild("Button")
     end
-end
-
--- Function to send a notification
-local function SendNotification(title, text, icon)
-    game.StarterGui:SetCore("SendNotification", {
-        Title = title or "Notification",
-        Text = text or "",
-        Icon = icon or "rbxassetid://6525485104"
-    })
-end
-
--- Fast Drop Button
-if fastDropButton then
-    fastDropButton.MouseButton1Down:Connect(function()
-        if isDropping then 
-            SendNotification("ERROR", "Already dropping items!", "rbxassetid://6525485104")
-            return 
-        end
-        
-        local amount = tonumber(itemInput.Text)
-        if not amount or amount < 1 or amount > 15 then
-            SendNotification("ERROR", "Insert a value between 1 and 15!", "rbxassetid://6525485104")
-            return
-        end
-        
-        if not selectedItem or selectedItem == "" then
-            SendNotification("ERROR", "Please select an item first!", "rbxassetid://6525485104")
-            return
-        end
-        
-        -- Check if we have enough items to drop
-        local hasEnough = HasEnough(selectedItem)
-        if not hasEnough then
-            SendNotification("ERROR", "You don't have enough " .. selectedItem .. "!", "rbxassetid://6525485104")
-            return
-        end
-        
-        isDropping = true
-        
-        -- Equip the item
-        EquipTool(selectedItem)
-        task.wait(0.3)
-        
-        -- Get dropped count before
-        local initialCount = GetDroppedAmount()
-        
-        -- Drop the items
-        for i = 1, amount do
-            DropTool(selectedItem)
-            task.wait(0.15)
-        end
-        
-        -- Wait for drops to register
-        task.wait(0.5)
-        
-        isDropping = false
-        
-        -- Update the dropped count
-        local finalCount = GetDroppedAmount()
-        print("Dropped " .. amount .. " items. Total dropped: " .. finalCount)
-        
-        SendNotification("SUCCESS", "Successfully dropped " .. amount .. " " .. selectedItem .. "!", "rbxassetid://607866915")
-    end)
-end
-
--- Item Input Focus Lost
-if itemInput then
-    itemInput.FocusLost:Connect(function()
-        local text = itemInput.Text
-        if text and text ~= "" then
-            if autoCompleteEnabled then
-                -- Try to find a matching item
-                local foundItem = FindItem(text)
-                if foundItem then
-                    selectedItem = foundItem.Name
-                    itemInput.Text = selectedItem
-                    SendNotification("SUCCESS", "Selected item: " .. selectedItem, "rbxassetid://607866915")
+    local grabAllBtn = ui.itemsFrame:FindFirstChild("GrabAllButton")
+    
+    -- Fast Drop Button
+    if fastDropBtn then
+        fastDropBtn.MouseButton1Down:Connect(function()
+            if isDropping then 
+                SendNotification("ERROR", "Already dropping items!", "rbxassetid://6525485104")
+                return 
+            end
+            
+            if not itemInput then
+                SendNotification("ERROR", "Item input not found!", "rbxassetid://6525485104")
+                return
+            end
+            
+            local amount = tonumber(itemInput.Text)
+            if not amount or amount < 1 or amount > 15 then
+                SendNotification("ERROR", "Insert a value between 1 and 15!", "rbxassetid://6525485104")
+                return
+            end
+            
+            if not selectedItem or selectedItem == "" then
+                SendNotification("ERROR", "Please select an item first!", "rbxassetid://6525485104")
+                return
+            end
+            
+            -- Check if we have enough items to drop
+            local hasEnough = HasEnough(selectedItem)
+            if not hasEnough then
+                SendNotification("ERROR", "You don't have enough " .. selectedItem .. "!", "rbxassetid://6525485104")
+                return
+            end
+            
+            isDropping = true
+            
+            -- Equip the item
+            local remoteEvent = ReplicatedStorage:FindFirstChild("RemoteEvents")
+            if remoteEvent then
+                remoteEvent = remoteEvent:FindFirstChild("Equip")
+                if remoteEvent then
+                    pcall(function()
+                        remoteEvent:FireServer(selectedItem)
+                    end)
+                    task.wait(0.3)
+                end
+            end
+            
+            -- Drop the items
+            for i = 1, amount do
+                if remoteEvent then
+                    local dropEvent = ReplicatedStorage:FindFirstChild("RemoteEvents")
+                    if dropEvent then
+                        dropEvent = dropEvent:FindFirstChild("Drop")
+                        if dropEvent then
+                            pcall(function()
+                                dropEvent:FireServer(selectedItem)
+                            end)
+                        end
+                    end
+                end
+                task.wait(0.15)
+            end
+            
+            -- Wait for drops to register
+            task.wait(0.5)
+            
+            isDropping = false
+            
+            -- Update the dropped count
+            local finalCount = GetDroppedAmount()
+            print("Dropped " .. amount .. " items. Total dropped: " .. finalCount)
+            
+            SendNotification("SUCCESS", "Successfully dropped " .. amount .. " " .. selectedItem .. "!", "rbxassetid://607866915")
+        end)
+    end
+    
+    -- Item Input Focus Lost
+    if itemInput then
+        itemInput.FocusLost:Connect(function()
+            local text = itemInput.Text
+            if text and text ~= "" then
+                if autoCompleteEnabled then
+                    -- Try to find a matching item
+                    local foundItem = FindItem(text)
+                    if foundItem then
+                        selectedItem = foundItem.Name
+                        itemInput.Text = selectedItem
+                        SendNotification("SUCCESS", "Selected item: " .. selectedItem, "rbxassetid://607866915")
+                    else
+                        selectedItem = text
+                        SendNotification("ERROR", "Could not find that item!", "rbxassetid://6525485104")
+                    end
                 else
                     selectedItem = text
-                    SendNotification("ERROR", "Could not find that item!", "rbxassetid://6525485104")
                 end
             else
-                selectedItem = text
+                selectedItem = ""
+                SendNotification("ERROR", "Please enter an item name!", "rbxassetid://6525485104")
             end
-        else
-            selectedItem = ""
-            SendNotification("ERROR", "Please enter an item name!", "rbxassetid://6525485104")
-        end
-    end)
-end
-
--- ============================================
--- Grab All Logic
--- ============================================
-
-if grabAllButton then
-    grabAllButton.MouseButton1Down:Connect(function()
-        if isDropping then return end
-        isDropping = true
-        
-        print("Grabbing all items...")
-        
-        -- Grab each dropped item
-        for _, dropped in pairs(droppedFolder:GetChildren()) do
-            if dropped:IsA("Model") and dropped:FindFirstChild("Handle") and dropped:FindFirstChild("Owner") then
-                local owner = dropped.Owner.Value
-                if owner == player then
-                    local handle = dropped:FindFirstChild("Handle")
-                    if handle then
-                        -- Touch the item to grab it
-                        if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
-                            local hrp = player.Character.HumanoidRootPart
-                            firetouchinterest(hrp, handle, 0)
-                            task.wait(0.05)
-                            firetouchinterest(hrp, handle, 1)
-                            task.wait(0.1)
+        end)
+    end
+    
+    -- Grab All Button
+    if grabAllBtn then
+        grabAllBtn.MouseButton1Down:Connect(function()
+            if isDropping then return end
+            isDropping = true
+            
+            print("Grabbing all items...")
+            
+            -- Grab each dropped item
+            if droppedFolder then
+                for _, dropped in pairs(droppedFolder:GetChildren()) do
+                    if dropped:IsA("Model") and dropped:FindFirstChild("Handle") and dropped:FindFirstChild("Owner") then
+                        local owner = dropped.Owner.Value
+                        if owner == player then
+                            local handle = dropped:FindFirstChild("Handle")
+                            if handle then
+                                -- Touch the item to grab it
+                                local character = player.Character
+                                if character and character:FindFirstChild("HumanoidRootPart") then
+                                    local hrp = character.HumanoidRootPart
+                                    pcall(function()
+                                        firetouchinterest(hrp, handle, 0)
+                                        task.wait(0.05)
+                                        firetouchinterest(hrp, handle, 1)
+                                        task.wait(0.1)
+                                    end)
+                                end
+                            end
                         end
                     end
                 end
             end
-        end
-        
-        isDropping = false
-        print("Finished grabbing all items")
-        SendNotification("SUCCESS", "Successfully grabbed all items!", "rbxassetid://607866915")
-    end)
+            
+            isDropping = false
+            print("Finished grabbing all items")
+            SendNotification("SUCCESS", "Successfully grabbed all items!", "rbxassetid://607866915")
+        end)
+    end
 end
 
 -- ============================================
--- Character and Backpack Monitoring
+-- Create Dupe Buttons
 -- ============================================
 
--- Listen for tool equipping/un-equipping
-local function OnCharacterAdded(character)
-    character.ChildAdded:Connect(function(child)
-        if child:IsA("Tool") then
-            task.wait(0.1)
-            UpdateEquippedList()
-        end
-    end)
-    
-    character.ChildRemoved:Connect(function(child)
-        if child:IsA("Tool") then
-            task.wait(0.1)
-            UpdateEquippedList()
-        end
-    end)
-end
-
--- Listen for character changes
-player.CharacterAdded:Connect(OnCharacterAdded)
-if player.Character then
-    OnCharacterAdded(player.Character)
-end
-
--- Also listen to backpack changes
-local function OnBackpackChanged()
-    task.wait(0.1)
-    UpdateEquippedList()
-end
-
-player.Backpack.ChildAdded:Connect(OnBackpackChanged)
-player.Backpack.ChildRemoved:Connect(OnBackpackChanged)
-
--- ============================================
--- Dupe Button - Add this to your UI
--- ============================================
-
--- Create a dupe button if it doesn't exist
 local function CreateDupeButtons()
+    if not ui.scamSubpanel then
+        warn("ScamSubpanel not found, can't create dupe buttons!")
+        return
+    end
+    
     -- Check if dupe buttons already exist
-    if scamSubpanel:FindFirstChild("DupeButton") then return end
+    if ui.scamSubpanel:FindFirstChild("DupeButton") then 
+        return 
+    end
     
     -- Dupe Button
     local dupeButton = Instance.new("TextButton")
@@ -650,7 +756,7 @@ local function CreateDupeButtons()
     dupeButton.Size = UDim2.new(0.45, 0, 0.1, 0)
     dupeButton.Visible = true
     dupeButton.Name = "DupeButton"
-    dupeButton.Parent = scamSubpanel
+    dupeButton.Parent = ui.scamSubpanel
     
     -- Dupe Button Corner
     local dupeCorner = Instance.new("UICorner")
@@ -680,7 +786,7 @@ local function CreateDupeButtons()
     dupeGrabButton.Size = UDim2.new(0.45, 0, 0.1, 0)
     dupeGrabButton.Visible = true
     dupeGrabButton.Name = "DupeGrabButton"
-    dupeGrabButton.Parent = scamSubpanel
+    dupeGrabButton.Parent = ui.scamSubpanel
     
     -- Dupe and Grab Button Corner
     local dupeGrabCorner = Instance.new("UICorner")
@@ -705,11 +811,50 @@ local function CreateDupeButtons()
     dupeGrabButton.MouseButton1Down:Connect(function()
         DupeAndGrabPopIts()
     end)
+    
+    print("Dupe buttons created successfully!")
 end
 
--- Create the dupe buttons
-task.wait(1)
-CreateDupeButtons()
+-- ============================================
+-- Character and Backpack Monitoring
+-- ============================================
+
+-- Listen for tool equipping/un-equipping
+local function OnCharacterAdded(character)
+    if not character then return end
+    
+    character.ChildAdded:Connect(function(child)
+        if child:IsA("Tool") then
+            task.wait(0.1)
+            UpdateEquippedList()
+        end
+    end)
+    
+    character.ChildRemoved:Connect(function(child)
+        if child:IsA("Tool") then
+            task.wait(0.1)
+            UpdateEquippedList()
+        end
+    end)
+end
+
+-- Listen for character changes
+player.CharacterAdded:Connect(OnCharacterAdded)
+if player.Character then
+    OnCharacterAdded(player.Character)
+end
+
+-- Also listen to backpack changes
+local function OnBackpackChanged()
+    task.wait(0.1)
+    UpdateEquippedList()
+end
+
+local backpack = player:FindFirstChild("Backpack")
+if backpack then
+    backpack.ChildAdded:Connect(OnBackpackChanged)
+    backpack.ChildRemoved:Connect(OnBackpackChanged)
+end
 
 -- ============================================
 -- Initialization
@@ -719,5 +864,17 @@ CreateDupeButtons()
 task.wait(0.5)
 UpdateEquippedList()
 
-print("Script loaded successfully with duping support!")
-SendNotification("INFO", "Script loaded! Use the new Dupe buttons to duplicate pop its!", "rbxassetid://607866915")
+-- Create dupe buttons
+task.wait(0.5)
+CreateDupeButtons()
+
+print("============================================")
+print("Script loaded successfully!")
+print("Features:")
+print("- Multi Fake Drop (Fixed - drops all equipped items)")
+print("- Fast Drop")
+print("- Grab All")
+print("- Pop It Duping")
+print("============================================")
+
+SendNotification("SUCCESS", "Script loaded with duping support!", "rbxassetid://607866915")
