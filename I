@@ -1,0 +1,12 @@
+local RS = game:GetService("ReplicatedStorage")
+local remotes = RS:FindFirstChild("RemoteEvents")
+
+for _, remote in ipairs(remotes:GetChildren()) do
+    if remote:IsA("RemoteEvent") then
+        local old = remote.FireServer
+        remote.FireServer = function(self, ...)
+            print("[" .. remote.Name .. "]", ...)
+            return old(self, ...)
+        end
+    end
+end
