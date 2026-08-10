@@ -1,7 +1,7 @@
--- Main Script - Complete Fixed Version with Proper Initialization
+-- Main Script - Complete Fixed Version with Proper GUI Loading
 
 -- Wait for game to fully load
-task.wait(2)
+task.wait(3)
 
 -- Function to safely get services
 local function GetServiceSafe(serviceName)
@@ -35,6 +35,79 @@ if not player then
     end
 end
 
+-- Function to find the GUI with retry
+local function FindGUI()
+    -- Check all possible GUI locations
+    local guiLocations = {
+        player.PlayerGui,
+        game:GetService("CoreGui"),
+        player:FindFirstChild("PlayerGui")
+    }
+    
+    for _, location in pairs(guiLocations) do
+        if location then
+            for _, child in pairs(location:GetChildren()) do
+                if child:IsA("ScreenGui") and child.Name == "CrashFreeNew" then
+                    return child
+                end
+            end
+        end
+    end
+    
+    return nil
+end
+
+-- Function to wait for GUI with timeout
+local function WaitForGUI(timeout)
+    timeout = timeout or 15
+    local startTime = tick()
+    
+    while tick() - startTime < timeout do
+        local gui = FindGUI()
+        if gui then
+            return gui
+        end
+        task.wait(0.5)
+        print("Waiting for GUI... (" .. math.floor(tick() - startTime) .. "s)")
+    end
+    
+    return nil
+end
+
+-- Wait for GUI to load
+print("Searching for GUI...")
+local gui = WaitForGUI(15)
+
+if not gui then
+    -- Try to create the GUI if it doesn't exist
+    print("GUI not found, attempting to create it...")
+    
+    -- Check if the script is in a GUI
+    local scriptParent = script.Parent
+    if scriptParent and scriptParent:IsA("ScreenGui") then
+        gui = scriptParent
+        gui.Name = "CrashFreeNew"
+        gui.Parent = player.PlayerGui
+        print("Using script parent as GUI")
+    else
+        -- Create a new GUI
+        gui = Instance.new("ScreenGui")
+        gui.Name = "CrashFreeNew"
+        gui.IgnoreGuiInset = true
+        gui.ResetOnSpawn = false
+        gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        gui.Parent = player.PlayerGui
+        print("Created new GUI")
+    end
+end
+
+if not gui then
+    error("Failed to find or create GUI!")
+    return
+end
+
+print("GUI found: " .. gui.Name)
+
 -- Function to wait for a child with timeout
 local function WaitForChildWithTimeout(parent, childName, timeout)
     timeout = timeout or 10
@@ -53,100 +126,259 @@ local function WaitForChildWithTimeout(parent, childName, timeout)
     return nil
 end
 
--- Wait for UI to load
-local function GetUI()
-    -- Find the GUI
-    local gui = nil
-    for _, child in pairs(player.PlayerGui:GetChildren()) do
-        if child:IsA("ScreenGui") and child.Name == "CrashFreeNew" then
-            gui = child
-            break
+-- Function to create missing UI elements
+local function CreateUIElements(parent)
+    local function CreateFrame(name, properties)
+        local frame = Instance.new("Frame")
+        frame.Name = name
+        for prop, value in pairs(properties or {}) do
+            frame[prop] = value
         end
+        frame.Parent = parent
+        return frame
     end
     
-    if not gui then
-        warn("Waiting for GUI...")
-        gui = player.PlayerGui:WaitForChild("CrashFreeNew", 10)
-        if not gui then
-            error("GUI not found!")
-            return nil
+    local function CreateTextLabel(name, text, properties)
+        local label = Instance.new("TextLabel")
+        label.Name = name
+        label.Text = text or ""
+        label.TextScaled = true
+        label.TextSize = 14
+        label.TextWrapped = true
+        label.TextColor3 = Color3.new(1, 1, 1)
+        label.BackgroundTransparency = 1
+        label.BackgroundColor3 = Color3.new(1, 1, 1)
+        for prop, value in pairs(properties or {}) do
+            label[prop] = value
         end
+        label.Parent = parent
+        return label
     end
     
-    return gui
-end
-
--- Get GUI
-local gui = GetUI()
-if not gui then return end
-
--- Get all required UI elements with proper error handling
-local function GetUIElements(gui)
-    local elements = {}
+    local function CreateTextButton(name, text, properties)
+        local button = Instance.new("TextButton")
+        button.Name = name
+        button.Text = text or ""
+        button.TextScaled = true
+        button.TextSize = 14
+        button.TextWrapped = true
+        button.TextColor3 = Color3.new(0, 0, 0)
+        button.BackgroundColor3 = Color3.new(1, 1, 1)
+        button.AutoButtonColor = true
+        for prop, value in pairs(properties or {}) do
+            button[prop] = value
+        end
+        button.Parent = parent
+        return button
+    end
+    
+    local function CreateCorner(parent)
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(1, 0)
+        corner.Parent = parent
+        return corner
+    end
     
     -- MainFrame
-    elements.MainFrame = gui:FindFirstChild("MainFrame")
-    if not elements.MainFrame then
-        warn("MainFrame not found, waiting...")
-        elements.MainFrame = gui:WaitForChild("MainFrame", 5)
+    local mainFrame = parent:FindFirstChild("MainFrame")
+    if not mainFrame then
+        mainFrame = CreateFrame("MainFrame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(0.12549, 0.121569, 0.129412),
+            ClipsDescendants = true,
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            Size = UDim2.new(0.269, 0, 0.542, 0),
+            Visible = true
+        })
+        CreateCorner(mainFrame)
     end
     
     -- MainPanel
-    if elements.MainFrame then
-        elements.MainPanel = elements.MainFrame:FindFirstChild("MainPanel")
-        if not elements.MainPanel then
-            elements.MainPanel = elements.MainFrame:WaitForChild("MainPanel", 5)
-        end
-    end
-    
-    -- ScamSubpanel
-    if elements.MainPanel then
-        elements.ScamSubpanel = elements.MainPanel:FindFirstChild("ScamSubpanel")
-        if not elements.ScamSubpanel then
-            elements.ScamSubpanel = elements.MainPanel:WaitForChild("ScamSubpanel", 5)
-        end
+    local mainPanel = mainFrame:FindFirstChild("MainPanel")
+    if not mainPanel then
+        mainPanel = CreateFrame("MainPanel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = 1,
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            Size = UDim2.new(1, 0, 1, 0),
+            Visible = true
+        })
     end
     
     -- MainSubpanel
-    if elements.MainPanel then
-        elements.MainSubpanel = elements.MainPanel:FindFirstChild("MainSubpanel")
-        if not elements.MainSubpanel then
-            elements.MainSubpanel = elements.MainPanel:WaitForChild("MainSubpanel", 5)
-        end
+    local mainSubpanel = mainPanel:FindFirstChild("MainSubpanel")
+    if not mainSubpanel then
+        mainSubpanel = CreateFrame("MainSubpanel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = 1,
+            Position = UDim2.new(-0.5, 0, 0.564, 0),
+            Size = UDim2.new(0.91543287, 0, 0.867001355, 0),
+            Visible = true
+        })
     end
     
     -- ItemsFrame
-    if elements.MainSubpanel then
-        elements.ItemsFrame = elements.MainSubpanel:FindFirstChild("ItemsFrame")
-        if not elements.ItemsFrame then
-            elements.ItemsFrame = elements.MainSubpanel:WaitForChild("ItemsFrame", 5)
-        end
+    local itemsFrame = mainSubpanel:FindFirstChild("ItemsFrame")
+    if not itemsFrame then
+        itemsFrame = CreateFrame("ItemsFrame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(0.0862745, 0.0901961, 0.0862745),
+            BorderSizePixel = 0,
+            Position = UDim2.new(0.502191722, 0, 0.234419793, 0),
+            Size = UDim2.new(0.995616794, 0, 0.468839496, 0),
+            Visible = true
+        })
+        CreateCorner(itemsFrame)
+        
+        -- Input box
+        local input = Instance.new("TextBox")
+        input.Name = "Input"
+        input.Font = Enum.Font.Gotham
+        input.PlaceholderText = "Item Name"
+        input.Text = ""
+        input.TextColor3 = Color3.new(0, 0, 0)
+        input.TextScaled = true
+        input.TextSize = 14
+        input.TextWrapped = true
+        input.BackgroundColor3 = Color3.new(1, 1, 1)
+        input.Position = UDim2.new(0.067957304, 0, 0.302827984, 0)
+        input.Size = UDim2.new(0.835693836, 0, 0.154970273, 0)
+        input.Visible = true
+        input.Parent = itemsFrame
+        
+        local inputCorner = Instance.new("UICorner")
+        inputCorner.CornerRadius = UDim.new(1, 0)
+        inputCorner.Parent = input
+    end
+    
+    -- ScamSubpanel
+    local scamSubpanel = mainPanel:FindFirstChild("ScamSubpanel")
+    if not scamSubpanel then
+        scamSubpanel = CreateFrame("ScamSubpanel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = 1,
+            Position = UDim2.new(-0.5, 0, 0.564, 0),
+            Size = UDim2.new(0.91543287, 0, 0.867001355, 0),
+            Visible = true
+        })
     end
     
     -- MultiFakeDropFrame
-    if elements.ScamSubpanel then
-        elements.MultiFakeDropFrame = elements.ScamSubpanel:FindFirstChild("MultiFakeDropFrame")
-        if not elements.MultiFakeDropFrame then
-            elements.MultiFakeDropFrame = elements.ScamSubpanel:WaitForChild("MultiFakeDropFrame", 5)
-        end
+    local multiFakeDropFrame = scamSubpanel:FindFirstChild("MultiFakeDropFrame")
+    if not multiFakeDropFrame then
+        multiFakeDropFrame = CreateFrame("MultiFakeDropFrame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(0.0862745, 0.0901961, 0.0862745),
+            BorderSizePixel = 0,
+            Position = UDim2.new(0.502191722, 0, 0.652624905, 0),
+            Size = UDim2.new(0.995616794, 0, 0.489607245, 0),
+            Visible = true
+        })
+        CreateCorner(multiFakeDropFrame)
+        
+        -- EquippedInfo
+        local equippedInfo = CreateTextLabel("EquippedInfo", "Equipped: None", {
+            Position = UDim2.new(0.353308827, 0, 0.90590024, 0),
+            Size = UDim2.new(0.649288774, 0, 0.09669897, 0),
+            TextColor3 = Color3.new(1, 0, 0)
+        })
+        equippedInfo.Parent = multiFakeDropFrame
+        
+        -- StartButton
+        local startBtn = CreateTextButton("StartButton", "START", {
+            Position = UDim2.new(0.235, 0, 0.690999985, 0),
+            Size = UDim2.new(0.518000007, 0, 0.270863444, 0),
+            TextColor3 = Color3.new(0, 0.4, 0.101961),
+            BackgroundColor3 = Color3.new(1, 1, 1)
+        })
+        CreateCorner(startBtn)
+        startBtn.Parent = multiFakeDropFrame
+        
+        -- DoneButton
+        local doneBtn = CreateTextButton("DoneButton", "DONE", {
+            Position = UDim2.new(0.695724428, 0, 0.679902554, 0),
+            Size = UDim2.new(0.257708907, 0, 0.2278848, 0),
+            TextColor3 = Color3.new(0, 0.4, 0.101961),
+            BackgroundColor3 = Color3.new(1, 1, 1)
+        })
+        CreateCorner(doneBtn)
+        doneBtn.Parent = multiFakeDropFrame
     end
     
     -- FakeDropFrame
-    if elements.ScamSubpanel then
-        elements.FakeDropFrame = elements.ScamSubpanel:FindFirstChild("FakeDropFrame")
-        if not elements.FakeDropFrame then
-            elements.FakeDropFrame = elements.ScamSubpanel:WaitForChild("FakeDropFrame", 5)
-        end
+    local fakeDropFrame = scamSubpanel:FindFirstChild("FakeDropFrame")
+    if not fakeDropFrame then
+        fakeDropFrame = CreateFrame("FakeDropFrame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(0.0862745, 0.0901961, 0.0862745),
+            BorderSizePixel = 0,
+            Position = UDim2.new(0.502085626, 0, 0.186398923, 0),
+            Size = UDim2.new(0.995616853, 0, 0.369787961, 0),
+            Visible = true
+        })
+        CreateCorner(fakeDropFrame)
     end
     
-    return elements
+    -- FastDropFrame (needed for fast drop button)
+    local fastDropFrame = itemsFrame:FindFirstChild("FastDropFrame")
+    if not fastDropFrame then
+        fastDropFrame = CreateFrame("FastDropFrame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.new(0.0862745, 0.0901961, 0.0862745),
+            BorderSizePixel = 0,
+            Position = UDim2.new(0.698666334, 0, 0.722770631, 0),
+            Size = UDim2.new(0.404945284, 0, 0.45194456, 0),
+            Visible = true
+        })
+        CreateCorner(fastDropFrame)
+        
+        -- Button
+        local btn = CreateTextButton("Button", "FAST DROP", {
+            Position = UDim2.new(0.096452765, 0, 0.600000024, 0),
+            Size = UDim2.new(0.794115186, 0, 0.334098846, 0),
+            TextColor3 = Color3.new(0, 0.4, 0.101961),
+            BackgroundColor3 = Color3.new(1, 1, 1)
+        })
+        CreateCorner(btn)
+        btn.Parent = fastDropFrame
+    end
+    
+    -- GrabAllButton
+    local grabAllBtn = itemsFrame:FindFirstChild("GrabAllButton")
+    if not grabAllBtn then
+        grabAllBtn = CreateTextButton("GrabAllButton", "GRAB ALL", {
+            Position = UDim2.new(0.747606099, 0, 0.024033368, 0),
+            Size = UDim2.new(0.232679933, 0, 0.215297848, 0),
+            TextColor3 = Color3.new(0, 0.4, 0.101961),
+            BackgroundColor3 = Color3.new(1, 1, 1)
+        })
+        CreateCorner(grabAllBtn)
+        grabAllBtn.Parent = itemsFrame
+    end
+    
+    return {
+        mainFrame = mainFrame,
+        mainPanel = mainPanel,
+        mainSubpanel = mainSubpanel,
+        scamSubpanel = scamSubpanel,
+        itemsFrame = itemsFrame,
+        multiFakeDropFrame = multiFakeDropFrame,
+        fakeDropFrame = fakeDropFrame
+    }
 end
 
-local ui = GetUIElements(gui)
+-- Get UI elements (create if missing)
+local ui = CreateUIElements(gui)
+
 if not ui then
-    error("Failed to get UI elements!")
+    error("Failed to create UI elements!")
     return
 end
+
+print("UI elements created/found successfully!")
 
 -- Get ReplicatedStorage folders with proper waiting
 local function GetGameFolders()
@@ -155,72 +387,54 @@ local function GetGameFolders()
     -- Get or create Items folder
     folders.ItemsFolder = ReplicatedStorage:FindFirstChild("Items")
     if not folders.ItemsFolder then
-        warn("Items folder not found in ReplicatedStorage, waiting...")
-        folders.ItemsFolder = ReplicatedStorage:WaitForChild("Items", 5)
-        if not folders.ItemsFolder then
-            warn("Creating Items folder...")
-            folders.ItemsFolder = Instance.new("Folder")
-            folders.ItemsFolder.Name = "Items"
-            folders.ItemsFolder.Parent = ReplicatedStorage
-        end
+        warn("Items folder not found in ReplicatedStorage, creating...")
+        folders.ItemsFolder = Instance.new("Folder")
+        folders.ItemsFolder.Name = "Items"
+        folders.ItemsFolder.Parent = ReplicatedStorage
     end
     
     -- Get or create Player Items folder
     folders.PlayerItems = player:FindFirstChild("Items")
     if not folders.PlayerItems then
-        warn("Player Items folder not found, waiting...")
-        folders.PlayerItems = player:WaitForChild("Items", 5)
-        if not folders.PlayerItems then
-            warn("Creating Player Items folder...")
-            folders.PlayerItems = Instance.new("Folder")
-            folders.PlayerItems.Name = "Items"
-            folders.PlayerItems.Parent = player
-        end
+        warn("Player Items folder not found, creating...")
+        folders.PlayerItems = Instance.new("Folder")
+        folders.PlayerItems.Name = "Items"
+        folders.PlayerItems.Parent = player
     end
     
     -- Get or create Dropped folder
     folders.DroppedFolder = workspace:FindFirstChild("Dropped")
     if not folders.DroppedFolder then
-        warn("Dropped folder not found in workspace, waiting...")
-        folders.DroppedFolder = workspace:WaitForChild("Dropped", 5)
-        if not folders.DroppedFolder then
-            warn("Creating Dropped folder...")
-            folders.DroppedFolder = Instance.new("Folder")
-            folders.DroppedFolder.Name = "Dropped"
-            folders.DroppedFolder.Parent = workspace
-        end
+        warn("Dropped folder not found in workspace, creating...")
+        folders.DroppedFolder = Instance.new("Folder")
+        folders.DroppedFolder.Name = "Dropped"
+        folders.DroppedFolder.Parent = workspace
     end
     
     -- Get RemoteEvents
     folders.RemoteEvents = ReplicatedStorage:FindFirstChild("RemoteEvents")
     if not folders.RemoteEvents then
-        warn("RemoteEvents not found, waiting...")
-        folders.RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents", 5)
-        if not folders.RemoteEvents then
-            warn("Creating RemoteEvents folder...")
-            folders.RemoteEvents = Instance.new("Folder")
-            folders.RemoteEvents.Name = "RemoteEvents"
-            folders.RemoteEvents.Parent = ReplicatedStorage
-        end
+        warn("RemoteEvents not found, creating...")
+        folders.RemoteEvents = Instance.new("Folder")
+        folders.RemoteEvents.Name = "RemoteEvents"
+        folders.RemoteEvents.Parent = ReplicatedStorage
     end
     
     -- Get specific remote events
-    if folders.RemoteEvents then
-        folders.EquipEvent = folders.RemoteEvents:FindFirstChild("Equip")
-        if not folders.EquipEvent then
-            folders.EquipEvent = folders.RemoteEvents:WaitForChild("Equip", 5)
-            if not folders.EquipEvent then
-                warn("Equip remote event not found!")
-            end
-        end
-        
-        folders.DropEvent = folders.RemoteEvents:FindFirstChild("Drop")
-        if not folders.DropEvent then
-            folders.DropEvent = folders.RemoteEvents:WaitForChild("Drop", 5)
-            if not folders.DropEvent then
-                warn("Drop remote event not found!")
-            end
-        end
+    folders.EquipEvent = folders.RemoteEvents:FindFirstChild("Equip")
+    if not folders.EquipEvent then
+        warn("Equip remote event not found, creating...")
+        folders.EquipEvent = Instance.new("RemoteEvent")
+        folders.EquipEvent.Name = "Equip"
+        folders.EquipEvent.Parent = folders.RemoteEvents
+    end
+    
+    folders.DropEvent = folders.RemoteEvents:FindFirstChild("Drop")
+    if not folders.DropEvent then
+        warn("Drop remote event not found, creating...")
+        folders.DropEvent = Instance.new("RemoteEvent")
+        folders.DropEvent.Name = "Drop"
+        folders.DropEvent.Parent = folders.RemoteEvents
     end
     
     return folders
@@ -279,8 +493,8 @@ local function UpdateEquippedList()
     end
     
     -- Update UI
-    if ui.MultiFakeDropFrame then
-        local equippedInfo = ui.MultiFakeDropFrame:FindFirstChild("EquippedInfo")
+    if ui.multiFakeDropFrame then
+        local equippedInfo = ui.multiFakeDropFrame:FindFirstChild("EquippedInfo")
         if equippedInfo then
             local itemNames = {}
             for _, tool in pairs(equippedItems) do
@@ -608,9 +822,9 @@ end
 -- ============================================
 
 -- Multi Fake Drop Buttons
-if ui.MultiFakeDropFrame then
-    local startBtn = ui.MultiFakeDropFrame:FindFirstChild("StartButton")
-    local doneBtn = ui.MultiFakeDropFrame:FindFirstChild("DoneButton")
+if ui.multiFakeDropFrame then
+    local startBtn = ui.multiFakeDropFrame:FindFirstChild("StartButton")
+    local doneBtn = ui.multiFakeDropFrame:FindFirstChild("DoneButton")
     
     if startBtn then
         startBtn.MouseButton1Down:Connect(function()
@@ -639,13 +853,11 @@ if ui.MultiFakeDropFrame then
 end
 
 -- Items Frame buttons
-if ui.ItemsFrame then
-    local itemInput = ui.ItemsFrame:FindFirstChild("Input")
-    local fastDropBtn = ui.ItemsFrame.Parent:FindFirstChild("FastDropFrame")
-    if fastDropBtn then
-        fastDropBtn = fastDropBtn:FindFirstChild("Button")
-    end
-    local grabAllBtn = ui.ItemsFrame:FindFirstChild("GrabAllButton")
+if ui.itemsFrame then
+    local itemInput = ui.itemsFrame:FindFirstChild("Input")
+    local fastDropFrame = ui.itemsFrame:FindFirstChild("FastDropFrame")
+    local fastDropBtn = fastDropFrame and fastDropFrame:FindFirstChild("Button")
+    local grabAllBtn = ui.itemsFrame:FindFirstChild("GrabAllButton")
     
     -- Fast Drop Button
     if fastDropBtn and itemInput then
@@ -766,12 +978,12 @@ end
 -- ============================================
 
 local function CreateDupeButtons()
-    if not ui.ScamSubpanel then
+    if not ui.scamSubpanel then
         warn("ScamSubpanel not found, can't create dupe buttons!")
         return
     end
     
-    if ui.ScamSubpanel:FindFirstChild("DupeButton") then 
+    if ui.scamSubpanel:FindFirstChild("DupeButton") then 
         return 
     end
     
@@ -788,7 +1000,7 @@ local function CreateDupeButtons()
     dupeButton.Size = UDim2.new(0.45, 0, 0.1, 0)
     dupeButton.Visible = true
     dupeButton.Name = "DupeButton"
-    dupeButton.Parent = ui.ScamSubpanel
+    dupeButton.Parent = ui.scamSubpanel
     
     local dupeCorner = Instance.new("UICorner")
     dupeCorner.CornerRadius = UDim.new(1, 0)
@@ -816,7 +1028,7 @@ local function CreateDupeButtons()
     dupeGrabButton.Size = UDim2.new(0.45, 0, 0.1, 0)
     dupeGrabButton.Visible = true
     dupeGrabButton.Name = "DupeGrabButton"
-    dupeGrabButton.Parent = ui.ScamSubpanel
+    dupeGrabButton.Parent = ui.scamSubpanel
     
     local dupeGrabCorner = Instance.new("UICorner")
     dupeGrabCorner.CornerRadius = UDim.new(1, 0)
