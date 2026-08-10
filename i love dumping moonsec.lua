@@ -215,7 +215,9 @@ end)
 AddButton(BuyItemsTab, "Buy Gold Coin", function()
     ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Gold Coin"}))
 end)
-
+AddButton(BuyItemsTab, "Sparkly Boo", function()
+    ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Sparkly Boo"}))
+end)
 -- Section: Auto Buy
 CreateSection(BuyItemsTab, "Auto Buy Items")
 AddToggle(BuyItemsTab, "Auto Buy Rainbow Star", function(state)
@@ -269,6 +271,15 @@ AddToggle(BuyItemsTab, "Auto Buy Gold Coin", function(state)
         while _G["AutoGoldCoin"] do
             wait()
             ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Gold Coin"}))
+        end
+    end)
+end)
+AddToggle(BuyItemsTab, "Auto Buy Sparkly Boo", function(state)
+    _G["AutoGoldCoin"] = state
+    spawn(function()
+        while _G["AutoGoldCoin"] do
+            wait()
+            ReplicatedStorage.RemoteEvents.BuyItemCash:FireServer(unpack({"Sparkly Boo"}))
         end
     end)
 end)
